@@ -142,11 +142,17 @@ def read_runs(conn: Any, since: int, now: int) -> list[dict[str, Any]]:
 
 def read_came_back(conn: Any, since: int, now: int) -> list[dict[str, Any]]:
     """Runs started in ``[since, now]`` on an issue where an earlier run had
-    already ended ``done`` before this one started."""
+    already ended ``done`` before this one started.
+
+    ``d.issue_number IS NOT NULL`` is implied by the join and changes no
+    row. It is there for the cost: without it SQLite's plan for this schema
+    can pair every done run with every run of its repo, including the runs
+    that have no issue (secops sweeps) and so can never match."""
     rows = conn.execute(
         """SELECT DISTINCT l.id, l.repo, l.issue_number, l.started_at
            FROM sessions l JOIN sessions d
              ON d.repo = l.repo AND d.issue_number = l.issue_number
+            AND d.issue_number IS NOT NULL
             AND d.id != l.id AND d.status = 'done'
             AND d.ended_at IS NOT NULL AND d.ended_at < l.started_at
            WHERE l.issue_number IS NOT NULL

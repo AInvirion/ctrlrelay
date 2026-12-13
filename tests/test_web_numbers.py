@@ -361,6 +361,51 @@ def test_an_issue_dispatched_again_after_a_done_run_came_back(tmp_path: Path) ->
     assert _repo(w30, BETA)["came_back"] == 1
 
 
+def _came_back_cost(tmp_path: Path, sweeps: int) -> tuple[list[str], int]:
+    """The ids ``read_came_back`` returns, and how many thousand SQLite
+    steps it took, over one real comeback plus ``sweeps`` done secops runs."""
+    tmp_path.mkdir()
+    db = _db(tmp_path)
+    _run(db, "first", started_at=NOW - 3 * DAY, issue_number=7)
+    _run(db, "again", started_at=NOW - 2 * DAY, issue_number=7)
+    db._conn.executemany(
+        """INSERT INTO sessions
+           (id, pipeline, repo, status, started_at, ended_at, issue_number)
+           VALUES (?, 'secops', ?, 'done', ?, ?, NULL)""",
+        [(f"s{i}", ALPHA, NOW - DAY + i, NOW - DAY + i + 1) for i in range(sweeps)],
+    )
+    db.commit()
+    ticks = 0
+
+    def tick() -> int:
+        nonlocal ticks
+        ticks += 1
+        return 0
+
+    db._conn.set_progress_handler(tick, 1_000)
+    rows = numbers_module.read_came_back(db._conn, SINCE_30, NOW)
+    db._conn.set_progress_handler(None, 0)
+    db.close()
+    return [r["id"] for r in rows], ticks
+
+
+def test_came_back_cost_does_not_multiply_with_issueless_runs(tmp_path: Path) -> None:
+    """A run with no issue (a secops sweep) can never be a comeback. Pairing
+    each one with every other run of its repo made the status page take
+    seconds on a node with thousands of them.
+
+    The database is as ``StateDB`` leaves it: no ``ANALYZE``, as in
+    production. With statistics SQLite may pick a cheap plan by itself."""
+    few_ids, few = _came_back_cost(tmp_path / "few", 500)
+    many_ids, many = _came_back_cost(tmp_path / "many", 2_000)
+
+    assert few_ids == many_ids == ["again"]
+    # Four times the runs: about 4x the steps when each is read once, 16x
+    # when they are paired. Counted in SQLite steps, so no clock is involved.
+    assert few > 0
+    assert many < few * 8
+
+
 # --- the page ------------------------------------------------------------------
 
 
