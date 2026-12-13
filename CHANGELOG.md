@@ -13,18 +13,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `ctrlrelay poller forget OWNER/REPO#NUMBER` offers a recorded issue to the
   poller again (#417). Before, the only way was to edit
-  `poller_state.json` by hand. It refuses to run while a poller is live,
-  because the poller rewrites that file after every poll.
+  `poller_state.json` by hand. Stop the poller first, because it rewrites
+  that file after every poll; the command refuses to run when the poller's
+  pid file names a live process.
 
 ### Fixed
 
-- An issue the poller refuses is no longer recorded as handled (#417). On a
-  repo without `include_labels`, an issue assigned by an account missing from
+- An issue refused because of who assigned it is no longer recorded as
+  handled (#417). On a repo without `include_labels`, an issue assigned by an account missing from
   `allowed_accounts` was skipped for ever, even after the config was
   corrected. It is now checked again after 30 minutes. A failed call to the
   issue events API had the same effect on any repo and is now retried after
   15 minutes. Issues recorded by an older version stay recorded; use
-  `ctrlrelay poller forget` for those.
+  `ctrlrelay poller forget` for those. An issue skipped by an exclude label
+  is still recorded, as before.
 - The status page answers quickly on a node with thousands of secops runs.
   The query behind the "came back" number compared finished runs with every
   other run of their repo, including runs with no issue (secops sweeps),
