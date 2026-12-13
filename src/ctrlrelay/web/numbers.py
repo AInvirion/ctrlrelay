@@ -145,8 +145,9 @@ def read_came_back(conn: Any, since: int, now: int) -> list[dict[str, Any]]:
     already ended ``done`` before this one started.
 
     ``d.issue_number IS NOT NULL`` is implied by the join and changes no
-    row. It is there for the cost: without it SQLite pairs every done run
-    with every run of its repo, issueless secops runs included."""
+    row. It is there for the cost: without it SQLite's plan for this schema
+    can pair every done run with every run of its repo, including the runs
+    that have no issue (secops sweeps) and so can never match."""
     rows = conn.execute(
         """SELECT DISTINCT l.id, l.repo, l.issue_number, l.started_at
            FROM sessions l JOIN sessions d

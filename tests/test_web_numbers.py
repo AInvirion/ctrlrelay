@@ -390,9 +390,12 @@ def _came_back_cost(tmp_path: Path, sweeps: int) -> tuple[list[str], int]:
 
 
 def test_came_back_cost_does_not_multiply_with_issueless_runs(tmp_path: Path) -> None:
-    """Secops runs have no issue, so they can never be a comeback. Pairing
-    every one with every other run of its repo made the status page take
-    seconds on a node with thousands of them."""
+    """A run with no issue (a secops sweep) can never be a comeback. Pairing
+    each one with every other run of its repo made the status page take
+    seconds on a node with thousands of them.
+
+    The database is as ``StateDB`` leaves it: no ``ANALYZE``, as in
+    production. With statistics SQLite may pick a cheap plan by itself."""
     few_ids, few = _came_back_cost(tmp_path / "few", 500)
     many_ids, many = _came_back_cost(tmp_path / "many", 2_000)
 
