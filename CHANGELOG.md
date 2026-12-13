@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The status page answers quickly on a node with thousands of secops runs.
+  The "came back" number compared every finished run with every other run of
+  its repo, secops runs included, although those have no issue and can never
+  come back. With about 18,000 recorded runs that one query took 3.6 seconds,
+  long enough for the page to give up and report that it could not reach the
+  server. It now takes about 0.03 seconds and returns the same rows.
+
 ## [0.28.2] - 2026-11-11
 
 ### Security
