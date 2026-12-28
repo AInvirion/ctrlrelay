@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- New contributors are asked to sign the contributor agreement again. The old
+  check used the `pull_request_target` event, which GitHub now blocks by
+  default on public repositories, so it no longer started on pull requests.
+
 ## [0.28.3] - 2026-12-12
 
 ### Added
