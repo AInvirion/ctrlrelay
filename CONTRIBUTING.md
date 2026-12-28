@@ -223,11 +223,11 @@ Apache License 2.0.
 
 The full agreement text lives in [this gist][caa-gist].
 
-On your first pull request, the CLA Assistant bot posts a comment
-with signing instructions. Reply with the exact phrase it prompts for
-("I have read the Contributor Assignment Agreement and I hereby
-accept the terms.") and the bot records your signature — one-time,
-one-comment, per contributor.
+On your first pull request, the CLA bot posts a comment with signing
+instructions. Reply with the exact phrase it prompts for ("I have read
+the Contributor Assignment Agreement and I hereby accept the terms.").
+A small pull request then adds your name to `.clabot`, and a maintainer
+merges it. You sign once.
 
 [caa-gist]: https://gist.github.com/oscarvalenzuelab/1d635e89f93b86338985b7cebb1596ac
 

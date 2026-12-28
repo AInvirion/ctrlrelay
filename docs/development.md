@@ -156,4 +156,6 @@ Workflows under `.github/workflows/`:
   package to PyPI.
 - **`pages.yml`** — runs on push to `main` when anything under `docs/`
   changes. Builds the Jekyll site and deploys to GitHub Pages.
-- **`cla.yml`** — the contributor licence agreement check on PRs.
+- **`cla-auto-sign.yml`** — runs on pull request comments. When a new
+  contributor accepts the agreement, it opens a pull request that adds them
+  to `.clabot`. The CLA bot reads that file to check each PR.

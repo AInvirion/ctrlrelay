@@ -1,0 +1,56 @@
+name: CLA Auto Sign
+
+on:
+  issue_comment:
+    types: [created]
+
+jobs:
+  auto-sign:
+    # The request for a signature quotes the statement, so skip bots and only
+    # accept a comment that starts with it.
+    if: >-
+      github.event.issue.pull_request &&
+      github.event.comment.user.type != 'Bot' &&
+      (startsWith(github.event.comment.body, 'I have read the Contributor Assignment Agreement and I hereby accept the terms') ||
+      startsWith(github.event.comment.body, '> I have read the Contributor Assignment Agreement and I hereby accept the terms'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      # main only accepts pull requests, so the signature is recorded through one.
+      - name: Open a pull request that records the signature
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CONTRIBUTOR: ${{ github.event.comment.user.login }}
+          COMMENT_URL: ${{ github.event.comment.html_url }}
+          SIGNED_ON: ${{ github.event.issue.number }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          if jq -e --arg user "$CONTRIBUTOR" '.contributors | index($user)' .clabot > /dev/null; then
+            echo "$CONTRIBUTOR has already signed"
+            exit 0
+          fi
+          branch="cla/$CONTRIBUTOR"
+          if [ "$(gh pr list --head "$branch" --state open --json number --jq length)" != "0" ]; then
+            echo "A pull request for $CONTRIBUTOR is already open"
+            exit 0
+          fi
+          jq --arg user "$CONTRIBUTOR" '.contributors += [$user]' .clabot > .clabot.tmp
+          mv .clabot.tmp .clabot
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add .clabot
+          git commit -m "Record contributor agreement signature for $CONTRIBUTOR"
+          git push --force origin "$branch"
+          url=$(gh pr create --base "$BASE" --head "$branch" \
+            --title "Record contributor agreement signature for $CONTRIBUTOR" \
+            --body "Signed here: $COMMENT_URL")
+          gh pr comment "$SIGNED_ON" --body "Thanks @$CONTRIBUTOR! Your signature will be recorded by $url. Once that is merged, comment \`@cla-bot check\` here."
